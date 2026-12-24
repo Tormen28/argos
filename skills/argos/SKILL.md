@@ -1,11 +1,11 @@
 ---
 name: argos
-description: Use when a Hermes god should inspect, build, animate, or visually QA a trusted Godot 4 project through the live editor with the argos MCP tools.
+description: Use when Hermes must inspect, build, light, animate, or visually QA a trusted Godot 4 project through the live editor with the argos MCP tools.
 ---
 
-# ARGOS - safe operating manual for Hermes gods
+# ARGOS - safe operating manual
 
-ARGOS drives a **live Godot 4 editor**. Use it to assemble and QA a scene. Edit files on disk when you are changing scripts, resources, or project settings that the editor is not currently showing. Do not use ARGOS as a general filesystem tool.
+ARGOS drives a **live Godot 4.8 editor** (Linux: `~/.local/bin/godot`, override with `ARGOS_GODOT`). Use it to assemble and QA a scene. Edit files on disk when you are changing scripts, resources, or project settings that the editor is not currently showing. Do not use ARGOS as a general filesystem tool.
 
 The MCP server is marked **trust: untrusted**. Accept the Hermes trust prompt only for a project you already trust. Launch, check, and play run only projects you trust: playing a scene executes that project's GDScript.
 
@@ -55,6 +55,21 @@ Screenshots are PNG only. Pass `out` as `res://....png` or `.argos/captures/....
 10. `argos_editor_stop` when you are finished with an editor this bridge launched.
 
 `argos_undo` reverts one editor action. One undo reverts a whole successful batch.
+
+## Lighting and visual QA (Godot 4.8)
+
+`python tools/argos_lighting.py <project> env --preset day|sunset|interior|night` writes a calibrated Environment `.tres`; `... lookdev --preset <p>` writes a guide scene (dark/white/mirror spheres + sun + WorldEnvironment) built by a validated GDScript builder, never hand-written `.tres`.
+
+Godot 4.8 gotchas learned the hard way (all verified against 4.8-stable):
+
+- `DirectionalLight3D.directional_shadow_bias/_normal_bias/_blur` were **removed** — set the base `shadow_bias`, `shadow_normal_bias`, `shadow_blur` instead (`directional_shadow_max_distance`/`_blend_splits` still exist).
+- `ProceduralSkyMaterial.sun_energy` was **removed** — use `energy_multiplier`/`sun_curve`.
+- Preset colors are authored in **sRGB** and the builder converts them to linear (pow 2.2). Skipping that washes skies out — it looked like a tonemap bug for 5 QA rounds.
+- `capture.scene`/`instantiate` load with `CACHE_MODE_REPLACE`: the disk version wins over the editor cache. If a capture never changes after you rewrite a file, that cache is what used to bite.
+
+QA loop: builder → `argos_fs_scan` → `argos_scene_open` → `argos_capture_scene` (editor windowed) → look at the PNG (dark sphere keeps shape, white does not clip, mirror reflects sky) → fix → repeat. Two rounds is the norm; the lookdev `day` preset passed review on round 6.
+
+For game-level review standards (evidence tags, tiers, readability, jump feel numbers, telegraph timings, demo scoping, director briefs) read `references/gameqa.md` — adapted with permission from ndragun92/gamedev-craft (MIT).
 
 ## Failure recipes
 

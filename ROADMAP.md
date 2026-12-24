@@ -1,0 +1,69 @@
+# ROADMAP ARGOS — ruta completa de mejoras (v1.2.0 → v1.3.0)
+
+Fecha: 2026-12-24 · Motor: Godot 4.8.stable (Linux, `~/.local/bin/godot`) · Estado global: **plugin revivido, migrado y con kit de iluminación funcionando**.
+
+Leyenda: ✅ hecho y verificado · 🔧 en curso · ⏳ pendiente · ❌ fuera de alcance (decidido)
+
+---
+
+## Fase 0 — Revivir el plugin en Linux + Godot 4.8 ✅
+
+| Mejora | Evidencia |
+|---|---|
+| Repositorio restaurado como fuente única (`~/Proyectos/argos`, clon `Tormen28/argos`) | respaldo == repo (solo faltaban `tests/`) |
+| `char(0)` era error de PARSE en 4.8 → `argos_codec.gd` no compilaba → "Nonexistent function" en todo | check-only limpio; `commit bae5558` |
+| `scene.open` honesto (`not_found` si el archivo no existe) | antes respondía ok sin abrir nada |
+| Selftest: paso nuevo `scene_open` (proyectos nuevos sin escena) | **14/14 PASS** |
+| Selftest de protocolo MCP | **PASS** (33 tools) |
+| Default Godot Linux-aware en `argos_editor.py` (y luego `argos_gut.py`/`argos_record.py`) | suite 182/182 |
+
+## Fase 1 — Kit de iluminación/sombras ✅ (`commit 41246ab`)
+
+| Mejora | Evidencia |
+|---|---|
+| `tools/argos_lighting.py`: presets `day/sunset/interior/night` + escena lookdev (3 esferas guía) por builder GDScript | `env_day.tres` 657 B, `lookdev.tscn` 3.1 KB, codes 0 |
+| Hallazgos 4.8: `directional_shadow_bias/normal/blur` removidos (van en base), `sun_energy` removido (`energy_multiplier`), **sRGB→linear** (cielos lavados) | verificado contra el ClassDB real de 4.8-stable |
+| Fix de cache: `capture.scene`/`instantiate` con `CACHE_MODE_REPLACE` (el PNG no cambiaba jamás tras reescribir el archivo) | md5 distinto tras el fix |
+| Loop de QA visual con capturas + revisión con visión | 6 rondas → **APROBADO** (`lookdev_day_v9.png`) |
+
+## Fase 2 — Suite y robustez (auditoría SA-2) ✅
+
+| Mejora | Evidencia |
+|---|---|
+| 4 tests rojos arreglados (FakeCall sin escena + default godot stale) | `python -m unittest discover` → **182/182 OK** |
+| Defaults Windows 4.7.2 en `argos_gut.py`/`argos_record.py` → Linux-aware | GODOT resuelve `~/.local/bin/godot` |
+| Auditoría completa de compatibilidad 4.8 contra el dump de API real | **0 bloqueantes** (EditorInterface, undo, TCPServer/WS, SubViewport, anims OK) |
+
+## Fase 3 — Conocimiento de gamedev-craft integrado ✅
+
+| Mejora | Evidencia |
+|---|---|
+| `skills/argos/references/gameqa.md`: etiquetas de evidencia (Observed/Traced), tiers Blocker→Polish, 15 preguntas de playtest respondibles con captura, números de jump feel (0.36 s apex, coyote 0.1 s, buffer 0.13 s), telegraphs (0.45 s/0.9 s), hit-stop, bloom ~0.88, scoping de demo (1 verbo + 1 consecuencia), brief de director de 8 campos | adaptado con permiso (MIT © Nemanja Dragun, commit 7a85bc1) |
+| Decisión: las skills gamedev-craft-* NO se instalan en paralelo (un solo canon de QA: ARGOS) | riesgo de divergencia documentado |
+
+## Fase 4 — Demo "juego de verdad" 🔧
+
+- [x] Proyecto demo (`~/Proyectos/argos-demo`) con addon instalado y lookdev APROBADO.
+- [ ] Escena jugable: jugador (movimiento + salto con los números de feel), coleccionables con cue legible, HUD mínimo, luz preset day.
+- [ ] QA visual (capturas) + `argos_run_play` + `argos_runtime_capture` + vídeo corto con `argos_record.py`.
+- [ ] Informe con formato gameqa (veredicto → hallazgos con pass condition → 1 tarea siguiente).
+
+## Fase 5 — Registro en Hermes ⏳
+
+- [ ] Instalar el plugin (`hermes plugins install ~/Proyectos/argos`), habilitar y confiar.
+- [ ] MCP `argos` registrado (stdio `tools/argos_mcp.py`) con `ARGOS_PROJECT`/`ARGOS_ALLOWED_PROJECTS` apuntando a proyectos propios.
+- [ ] Skill `argos` visible al router de games (`bsk-studio:godot-argos` actualizado a rutas Linux).
+
+## Fase 6 — Release v1.3.0 ⏳
+
+- [ ] Bump `plugin.cfg`/`plugin.json` a 1.3.0 + changelog (README: sección Linux/Godot 4.8).
+- [ ] Push a GitHub (con OK de Gustavo) + tag.
+- [ ] Cobertura faltante aceptada por ahora: `argos_runtime.gd` (0 tests), captures e2e en CI, `--all` de argos_check incluye `addons/`.
+
+## Fuera de alcance (decidido) ❌
+
+- Unity (aparcado) · cambios de schema del protocolo ARGOS · soporte de vídeo/GIF en capturas · gamedev-craft-* instaladas como skills paralelas · pg_net/Prisma no aplican aquí.
+
+---
+
+**Cómo seguir:** cada tarea nueva se briefa con los 8 campos del director (objetivo del jugador, cambios permitidos, restricciones, input, test de aceptación, condición de parada, dependencia, dueño) y se cierra con evidencia: captura PNG, salida de test, o `argos_check` — nunca self-report.

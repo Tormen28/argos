@@ -36,6 +36,7 @@ class FakeCall:
         self._redo = []
         self.fail_create = None   # nombre de T que debe fallar al crear
         self.fail_save = False
+        self.edited_scene = ""    # paso scene_open: sin escena al inicio
 
     # --- modelo ---
     @staticmethod
@@ -70,7 +71,15 @@ class FakeCall:
         self.calls.append(args)
         cmd = args[0]
         if cmd == "status":
-            return {"ok": True, "result": {"project": project}}
+            return {"ok": True, "result": {"project": project,
+                                           "edited_scene": self.edited_scene}}
+        if cmd == "open":
+            # como el editor real: abrir una escena la deja como editada
+            self.edited_scene = args[1] if len(args) > 1 else ""
+            return {"ok": True, "result": {"opened": self.edited_scene}}
+        if cmd == "scene-new":
+            self.edited_scene = args[1] if len(args) > 1 else ""
+            return {"ok": True, "result": {"created": self.edited_scene}}
         if cmd == "node-create":
             name = args[3]
             if name == self.fail_create:

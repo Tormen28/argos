@@ -21,7 +21,12 @@ class EditorLifecycleTest(unittest.TestCase):
         if os.name == "nt":
             self.assertTrue(binary.lower().endswith(".exe"))
         else:
-            self.assertEqual(binary, "godot")
+            # Linux: "~/.local/bin/godot" si existe y es ejecutable; si no "godot"
+            local = os.path.expanduser("~/.local/bin/godot")
+            if os.path.isfile(local) and os.access(local, os.X_OK):
+                self.assertEqual(binary, local)
+            else:
+                self.assertEqual(binary, "godot")
 
     def test_dead_pid_is_not_alive(self):
         self.assertFalse(argos_editor._alive(0))

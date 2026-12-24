@@ -23,10 +23,18 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-GODOT = os.environ.get(
-    "ARGOS_GODOT",
-    os.path.expanduser("~/tools/godot/4.7.2-stable/Godot_v4.7.2-stable_win64_console.exe"),
-)
+def _default_godot() -> str:
+    """Mismo criterio que argos_editor.default_godot_executable (Linux-aware)."""
+    if os.name == "nt":
+        return os.path.expanduser(
+            "~/tools/godot/4.7.2-stable/Godot_v4.7.2-stable_win64_console.exe")
+    local = os.path.expanduser("~/.local/bin/godot")
+    if os.path.isfile(local) and os.access(local, os.X_OK):
+        return local
+    return "godot"
+
+
+GODOT = os.environ.get("ARGOS_GODOT") or _default_godot()
 DEFAULT_PROJECT = ROOT / "scratch" / "argos-test1"
 DEFAULT_SUITE = ROOT / "tests" / "gd"
 
