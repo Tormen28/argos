@@ -105,7 +105,7 @@ static func check_capture_out(out_path: String) -> Dictionary:
 	var raw := out_path.strip_edges()
 	if raw.is_empty() or not raw.to_lower().ends_with(".png"):
 		return {"error": "bad_out", "detail": "expected a .png path", "res_path": ""}
-	if raw.contains(char(0)):
+	if raw.to_utf8_buffer().has(0):  # Godot 4.8: char(0) es error de parse
 		return {"error": "bad_out", "detail": "path contains NUL", "res_path": ""}
 	var norm := raw.replace("\\", "/")
 	if norm.split("/").has(".."):
@@ -146,7 +146,7 @@ static func check_capture_request(out_path: String, session: String = "") -> Dic
 		return {"error": "bad_session", "detail": sess_detail, "res_path": ""}
 	var sess := session.strip_edges()
 	var raw := out_path.strip_edges()
-	if raw.contains(char(0)):
+	if raw.to_utf8_buffer().has(0):  # Godot 4.8: char(0) es error de parse
 		return {"error": "bad_out", "detail": "path contains NUL", "res_path": ""}
 	var norm := raw.replace("\\", "/")
 	if norm.split("/").has(".."):

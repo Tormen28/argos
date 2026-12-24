@@ -93,6 +93,31 @@ def _step_status(project, call):
     return bool(r.get("ok")), (r.get("result") or {}).get("project", "")
 
 
+def _step_scene_open(project, call):
+    """Proyectos nuevos: garantiza una escena abierta antes de crear nodos.
+
+    El flujo original asumia que el editor ya tenia una escena editada (el
+    proyecto de pruebas de Windows la tenia); en un proyecto recien creado
+    `node-create` fallaba con no_scene y caian 12 de 13 pasos.
+    """
+    r = call(project, "status")
+    edited = (r.get("result") or {}).get("edited_scene", "")
+    if edited:
+        return True, edited
+    path = "res://argos_selftest.tscn"
+    if call(project, "open", path).get("ok"):
+        r2 = call(project, "status")
+        edited = (r2.get("result") or {}).get("edited_scene", "")
+        if edited:
+            return True, edited
+    r_new = call(project, "scene-new", path, "Node2D", "Selftest")
+    if not r_new.get("ok"):
+        return False, (r_new.get("result") or r_new.get("error"))
+    r3 = call(project, "status")
+    edited = (r3.get("result") or {}).get("edited_scene", "")
+    return bool(edited), edited
+
+
 def _step_create_T1(project, call):
     r = call(project, "node-create", ".", "Label", "T1", '{"text":"uno"}')
     return bool(r.get("ok")), r.get("result")
@@ -181,6 +206,7 @@ def _step_batch_cleanup(project, call):
 # batch crea/revierte/reaplica B1/B2 sobre ella; `batch_cleanup` los quita y
 # `cleanup` cierra con save.
 STEPS = [
+    ("scene_open", _step_scene_open),
     ("status", _step_status),
     ("create_T1", _step_create_T1),
     ("create_T2", _step_create_T2),

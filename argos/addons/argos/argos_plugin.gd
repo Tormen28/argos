@@ -227,6 +227,10 @@ func _dispatch(pid: int, msg: Dictionary) -> void:
 			var op_path := str(msg.get("path", ""))
 			if not op_path.begins_with("res://"):
 				_send(pid, _err(rid, "bad_path", "se espera res://..."))
+			elif not FileAccess.file_exists(op_path):
+				# Antes respondia ok aunque el archivo no existiera (el editor no
+				# abria nada y el cliente creia que si). Error honesto.
+				_send(pid, _err(rid, "not_found", op_path))
 			else:
 				EditorInterface.open_scene_from_path(op_path)
 				_send(pid, _ok(rid, {"opened": op_path}))

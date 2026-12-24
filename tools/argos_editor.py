@@ -25,10 +25,13 @@ import time
 
 
 def default_godot_executable() -> str:
-    """Binary used when ARGOS_GODOT is unset."""
+    """Binary used when ARGOS_GODOT is unset (Linux: PATH o ~/.local/bin/godot)."""
     if os.name == "nt":
         return os.path.expanduser(
             "~/tools/godot/4.7.2-stable/Godot_v4.7.2-stable_win64_console.exe")
+    local = os.path.expanduser("~/.local/bin/godot")
+    if os.path.isfile(local) and os.access(local, os.X_OK):
+        return local
     return "godot"
 
 
