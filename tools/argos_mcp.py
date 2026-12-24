@@ -1240,6 +1240,14 @@ def main():
         try:
             msg = json.loads(line)
         except Exception:
+            # F3 (auditoria ciclo 2): un JSON malformado con id no puede quedar
+            # en silencio; responder parse error (-32700) con ese id si se puede.
+            m = re.search(r'"id"\s*:\s*(\d+|"[^"]*")', line)
+            if m:
+                raw_id = m.group(1)
+                rid_val = int(raw_id) if raw_id.isdigit() else raw_id.strip('"')
+                send_obj({"jsonrpc": "2.0", "id": rid_val,
+                          "error": {"code": -32700, "message": "parse error"}})
             continue
         mid = msg.get("id")
         method = msg.get("method", "")

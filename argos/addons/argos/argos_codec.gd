@@ -23,6 +23,18 @@ static func parse_value(v: Variant) -> Variant:
 			var parts := s.substr(6).split(",")
 			if parts.size() == 2:
 				return Vector2(parts[0].to_float(), parts[1].to_float())
+		elif s.begins_with("@vec2i:"):
+			var parts2i := s.substr(7).split(",")
+			if parts2i.size() == 2:
+				return Vector2i(parts2i[0].to_int(), parts2i[1].to_int())
+		elif s.begins_with("@vec3:"):
+			var parts3 := s.substr(6).split(",")
+			if parts3.size() == 3:
+				return Vector3(parts3[0].to_float(), parts3[1].to_float(), parts3[2].to_float())
+		elif s.begins_with("@vec3i:"):
+			var parts3i := s.substr(7).split(",")
+			if parts3i.size() == 3:
+				return Vector3i(parts3i[0].to_int(), parts3i[1].to_int(), parts3i[2].to_int())
 		elif s.begins_with("@color:"):
 			var cp := s.substr(7).split(",")
 			if cp.size() == 4:
@@ -42,6 +54,10 @@ static func format_value(v: Variant) -> Variant:
 			return "@vec2:%s,%s" % [v.x, v.y]
 		TYPE_VECTOR2I:
 			return "@vec2i:%s,%s" % [v.x, v.y]
+		TYPE_VECTOR3:
+			return "@vec3:%s,%s,%s" % [v.x, v.y, v.z]
+		TYPE_VECTOR3I:
+			return "@vec3i:%s,%s,%s" % [v.x, v.y, v.z]
 		TYPE_COLOR:
 			return "@color:%s,%s,%s,%s" % [v.r, v.g, v.b, v.a]
 		_:
@@ -69,6 +85,10 @@ static func try_set(n: Object, prop: String, v: Variant) -> bool:
 static func find_node(root: Node, rel: String) -> Node:
 	if rel.is_empty() or rel == ".":
 		return root
+	# F1 (auditoria ciclo 2): solo paths relativos DENTRO del subarbol editado.
+	# Una ruta absoluta ("/root/...") o con ".." escapaba al arbol del editor.
+	if rel.begins_with("/") or rel.contains(".."):
+		return null
 	return root.get_node_or_null(NodePath(rel))
 
 

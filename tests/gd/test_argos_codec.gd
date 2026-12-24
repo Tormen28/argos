@@ -169,3 +169,26 @@ func test_capture_session_nombre_explicito() -> void:
 	var gate := Codec.check_capture_request("argos_leap_session_unlikely.png", "qa_run-1")
 	assert_eq(gate["error"], "", gate["detail"])
 	assert_eq(gate["res_path"], "res://.argos/captures/qa_run-1/argos_leap_session_unlikely.png")
+
+
+# --- ciclo 2 (auditoria): B2 round-trip vec2i/vec3 y F1 sandbox de paths ---
+
+func test_vec2i_vec3_round_trip() -> void:
+	var f2i: Variant = Codec.format_value(Vector2i(512, 300))
+	assert_eq(f2i, "@vec2i:512,300")
+	assert_eq(Codec.parse_value("@vec2i:512,300"), Vector2i(512, 300))
+	assert_eq(Codec.parse_value(Codec.format_value(Vector2(1.5, -2.5))), Vector2(1.5, -2.5))
+	assert_eq(Codec.parse_value(Codec.format_value(Vector3(1, 2, 3))), Vector3(1, 2, 3))
+	assert_eq(Codec.parse_value(Codec.format_value(Vector3i(4, 5, 6))), Vector3i(4, 5, 6))
+
+
+func test_find_node_no_escapa_del_subarbol() -> void:
+	var root := Node3D.new()
+	var child := Node3D.new()
+	child.name = "Child"
+	root.add_child(child)
+	assert_eq(Codec.find_node(root, "."), root)
+	assert_eq(Codec.find_node(root, "Child"), child)
+	assert_eq(Codec.find_node(root, "/root"), null)
+	assert_eq(Codec.find_node(root, "../afuera"), null)
+	root.free()

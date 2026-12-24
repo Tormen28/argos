@@ -97,6 +97,10 @@ func _process(_delta: float) -> void:
 				# B1: buffer de entrada por encima del cap logico para que la guarda
 				# MAX_MSG_BYTES pueda responder payload_too_large (default 64 KiB).
 				ws.inbound_buffer_size = MAX_MSG_BYTES * 2
+				# B1 (auditoria ciclo 2): el buffer de SALIDA tambien es 64 KiB por
+				# defecto; respuestas mayores (scene.tree ~650 nodos, batch de 64)
+				# se descartaban en silencio (send_text -> ERR_OUT_OF_MEMORY).
+				ws.outbound_buffer_size = MAX_MSG_BYTES * 2
 				if ws.accept_stream(conn) == OK:
 					_peers[_next_id] = {"ws": ws, "authed": false, "born_ms": Time.get_ticks_msec()}
 					print("[ARGOS] conexion aceptada id=", _next_id)
@@ -235,13 +239,25 @@ func _dispatch(pid: int, msg: Dictionary) -> void:
 				EditorInterface.open_scene_from_path(op_path)
 				_send(pid, _ok(rid, {"opened": op_path}))
 		"scene.save":
-			EditorInterface.save_scene()
-			_send(pid, _ok(rid, {"saved": true}))
+			# B4 (auditoria ciclo 2): saved:true sin verificar ocultaba que una
+			# escena sin ruta no escribe nada (y en windowed abre el dialogo modal
+			# que congela el editor). Error honesto.
+			var save_root := EditorInterface.get_edited_scene_root()
+			if save_root == null:
+				_send(pid, _err(rid, "no_scene", "sin escena editada"))
+			elif String(save_root.scene_file_path).is_empty():
+				_send(pid, _err(rid, "no_scene_path", "la escena no tiene ruta en disco (crea con scene.new res://...)"))
+			else:
+				EditorInterface.save_scene()
+				_send(pid, _ok(rid, {"saved": true, "path": save_root.scene_file_path}))
 		"scene.reload":
 			var sroot := EditorInterface.get_edited_scene_root()
-			if sroot:
-				EditorInterface.reload_scene_from_path(sroot.scene_file_path)
-			_send(pid, _ok(rid, {"reloaded": true}))
+			var reload_path := String(sroot.scene_file_path) if sroot != null else ""
+			if reload_path.is_empty():
+				_send(pid, _err(rid, "no_scene_path", "sin escena con ruta en disco"))
+			else:
+				EditorInterface.reload_scene_from_path(reload_path)
+				_send(pid, _ok(rid, {"reloaded": true, "path": reload_path}))
 		"node.create":
 			_node_create(pid, rid, msg)
 		"node.instantiate":
@@ -279,11 +295,23 @@ func _dispatch(pid: int, msg: Dictionary) -> void:
 		"action.batch":
 			_action_batch(pid, rid, msg)
 		"run.play_main":
-			EditorInterface.play_main_scene()
-			_send(pid, _ok(rid, {"playing": true}))
+			# B3 (auditoria ciclo 2): antes respondia playing:true aunque no
+			# hubiera main_scene y el juego nunca arrancara.
+			var main_sc := str(ProjectSettings.get_setting("application/run/main_scene", ""))
+			if main_sc.is_empty():
+				_send(pid, _err(rid, "no_main_scene", "application/run/main_scene vacio en project.godot"))
+			elif not FileAccess.file_exists(main_sc):
+				_send(pid, _err(rid, "not_found", main_sc))
+			else:
+				EditorInterface.play_main_scene()
+				_send(pid, _ok(rid, {"playing": true, "scene": main_sc}))
 		"run.play_scene":
-			EditorInterface.play_custom_scene(str(msg.get("path", "")))
-			_send(pid, _ok(rid, {"playing": true}))
+			var play_sc := str(msg.get("path", ""))
+			if play_sc.is_empty() or not FileAccess.file_exists(play_sc):
+				_send(pid, _err(rid, "not_found", play_sc))
+			else:
+				EditorInterface.play_custom_scene(play_sc)
+				_send(pid, _ok(rid, {"playing": true, "scene": play_sc}))
 		"run.stop":
 			EditorInterface.stop_playing_scene()
 			_send(pid, _ok(rid, {"stopped": true}))
@@ -1082,7 +1110,10 @@ func _send(pid: int, data: Dictionary) -> void:
 		return
 	var ws: WebSocketPeer = _peers[pid]["ws"]
 	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
-		ws.send_text(JSON.stringify(data))
+		var payload := JSON.stringify(data)
+		var send_err := ws.send_text(payload)
+		if send_err != OK:
+			print("[ARGOS] ERROR: send_text fallo (%d) con %d bytes (id=%s)" % [send_err, payload.length(), str(data.get("id", ""))])
 
 # ---- guards puros (hotfix M2) ----
 # Funciones ESTATICAS y sin dependencias del editor: se pueden cargar y probar

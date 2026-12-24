@@ -435,6 +435,13 @@ def die(msg: str, code: int = 2):
     sys.exit(code)
 
 
+def _godot_exists(g: str) -> bool:
+    """F2: bare name ("godot") se resuelve por PATH; ruta con separador -> disco."""
+    if os.sep in g or "/" in g:
+        return pathlib.Path(g).exists()
+    return pathlib.Path(g).exists() or bool(shutil.which(g))
+
+
 def main(argv=None):
     args = parse_args(argv)
     if args.headless:
@@ -443,7 +450,7 @@ def main(argv=None):
     project = pathlib.Path(args.project).resolve()
     if not (project / "project.godot").exists():
         die("no es proyecto Godot (falta project.godot): %s" % project)
-    if not pathlib.Path(args.godot).exists():
+    if not _godot_exists(args.godot):
         die("Godot no encontrado: %s (usa --godot o ARGOS_GODOT)" % args.godot)
     if not args.scene and not read_main_scene(project):
         die("el proyecto no declara escena jugable (run/main_scene en project.godot) "

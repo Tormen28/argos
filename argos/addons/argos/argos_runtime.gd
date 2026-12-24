@@ -8,6 +8,12 @@ const Codec := preload("res://addons/argos/argos_codec.gd")
 const PORT_FIRST := 9091
 const PORT_LAST := 9100
 
+# F6 (auditoria ciclo 2): mismos topes que el plugin del editor.
+const MAX_PEERS := 16
+const MAX_MSG_BYTES := 8388608
+const AUTH_TIMEOUT_MS := 10000
+const HANDSHAKE_TIMEOUT_MS := 10000
+
 var _tcp: TCPServer
 var _port := -1
 var _token := ""
@@ -55,11 +61,17 @@ func _process(_delta: float) -> void:
 	while _tcp.is_connection_available():
 		var conn := _tcp.take_connection()
 		if conn:
+			if _peers.size() >= MAX_PEERS:
+				conn.disconnect_from_host()
+				continue
 			var ws := WebSocketPeer.new()
+			ws.inbound_buffer_size = MAX_MSG_BYTES * 2
+			ws.outbound_buffer_size = MAX_MSG_BYTES * 2
 			if ws.accept_stream(conn) == OK:
-				_peers[_next_id] = {"ws": ws, "authed": false}
+				_peers[_next_id] = {"ws": ws, "authed": false, "born_ms": Time.get_ticks_msec()}
 				_next_id += 1
 	var dead: Array = []
+	var now_ms := Time.get_ticks_msec()
 	for pid in _peers.keys():
 		var ws: WebSocketPeer = _peers[pid]["ws"]
 		ws.poll()
@@ -67,8 +79,13 @@ func _process(_delta: float) -> void:
 		if st == WebSocketPeer.STATE_OPEN:
 			while ws.get_available_packet_count() > 0:
 				_handle(pid, ws.get_packet().get_string_from_utf8())
+			if _peers.has(pid) and not _peers[pid]["authed"] \
+					and now_ms - int(_peers[pid].get("born_ms", now_ms)) > AUTH_TIMEOUT_MS:
+				ws.close()
 		elif st == WebSocketPeer.STATE_CLOSED:
 			dead.append(pid)
+		elif _peers.has(pid) and now_ms - int(_peers[pid].get("born_ms", now_ms)) > HANDSHAKE_TIMEOUT_MS:
+			ws.close()
 	for pid in dead:
 		_peers.erase(pid)
 
@@ -76,6 +93,9 @@ func _handle(pid: int, txt: String) -> void:
 	if not _peers.has(pid):
 		return
 	var peer: Dictionary = _peers[pid]
+	if txt.length() > MAX_MSG_BYTES:
+		_send(pid, _err(0, "payload_too_large", "%d bytes" % txt.length()))
+		return
 	var msg = JSON.parse_string(txt)
 	if typeof(msg) != TYPE_DICTIONARY:
 		_send(pid, _err(0, "bad_json"))
@@ -149,4 +169,6 @@ func _send(pid: int, data: Dictionary) -> void:
 		return
 	var ws: WebSocketPeer = _peers[pid]["ws"]
 	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
-		ws.send_text(JSON.stringify(data))
+		var se := ws.send_text(JSON.stringify(data))
+		if se != OK:
+			push_warning("[ARGOS-RT] send_text fallo (%d)" % se)

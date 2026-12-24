@@ -71,6 +71,10 @@ QA loop: builder → `argos_fs_scan` → `argos_scene_open` → `argos_capture_s
 
 For game-level review standards (evidence tags, tiers, readability, jump feel numbers, telegraph timings, demo scoping, director briefs) read `references/gameqa.md` — adapted with permission from ndragun92/gamedev-craft (MIT).
 
+## Biblioteca BSK incluida (referencias)
+
+`references/bsk-godot/INDEX.md` cataloga 39 skills Godot de BSK Studio importadas como snapshot (solo .md + LICENSE/NOTICE; re-sync con `python tools/argos_import_bsk.py`). Contenido anclado a **Godot 4.7**: reverifica la API contra 4.8 antes de usarla (el kit de iluminación halló 3 renames de API). Es la fuente de "cómo se hace X en Godot" sin instalar nada; los packs (`argos_juice`, `argos_vfx`, `argos_ui`, `argos_level`, `argos_save`, ...) y esta SKILL son el camino operativo.
+
 ## Failure recipes
 
 | What you see | What to do |

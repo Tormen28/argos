@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARGOS · Revisión completa + propuesta ciclo 2</title>
+<style>
+  :root{
+    --bg:#0d0c0a; --panel:#161511; --panel2:#1d1b16; --line:#2a2721;
+    --tx:#e8e3d8; --mut:#a49c8c; --dim:#6f695e;
+    --acc:#e8a33d; --acc2:#7fb069; --bad:#e06c5a; --info:#6ea8d8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 80px}
+  header{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:22px}
+  .kicker{color:var(--acc);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+  h1{margin:6px 0 4px;font-size:26px;letter-spacing:-.01em}
+  .sub{color:var(--mut);font-size:13.5px}
+  h2{font-size:17px;margin:34px 0 10px;color:var(--tx);display:flex;align-items:center;gap:9px}
+  h2 .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;
+    background:var(--panel2);border:1px solid var(--line);color:var(--acc);font-size:12.5px;font-weight:700}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+  .verdict{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(135deg,var(--panel),var(--panel2));
+    border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+  .verdict .dot{width:10px;height:10px;border-radius:50%;background:var(--acc2);margin-top:6px;flex:none}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0}
+  th{color:var(--mut);text-align:left;font-weight:600;padding:7px 9px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+  td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;letter-spacing:.03em}
+  .t-bad{background:rgba(224,108,90,.16);color:var(--bad);border:1px solid rgba(224,108,90,.35)}
+  .t-mid{background:rgba(232,163,61,.14);color:var(--acc);border:1px solid rgba(232,163,61,.35)}
+  .t-ok{background:rgba(127,176,105,.15);color:var(--acc2);border:1px solid rgba(127,176,105,.35)}
+  .t-info{background:rgba(110,168,216,.14);color:var(--info);border:1px solid rgba(110,168,216,.35)}
+  code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12.5px;color:#d8cbae}
+  .mono{font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+  ul{margin:8px 0;padding-left:20px} li{margin:5px 0;color:var(--tx)}
+  .mut{color:var(--mut)} .dim{color:var(--dim)}
+  .prio{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:12px 0}
+  .pcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .pcard h3{margin:0 0 6px;font-size:14.5px;color:var(--acc)}
+  .pcard .cmd{font-size:12px;color:#d8cbae;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;margin:6px 0 8px;white-space:nowrap;overflow:auto}
+  .tanda{display:flex;gap:12px;align-items:flex-start;border-left:3px solid var(--acc);background:var(--panel);border-radius:0 12px 12px 0;padding:12px 16px;margin:10px 0}
+  .tanda .num{flex:none;width:30px;height:30px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--acc)}
+  .tanda h3{margin:0 0 4px;font-size:14.5px}
+  .tanda p{margin:0;color:var(--mut);font-size:13px}
+  footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+  a{color:var(--info);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">ARGOS · ciclo 2 · 24-dic-2026</div>
+  <h1>Revisión completa + qué agregar</h1>
+  <div class="sub">Base auditada <span class="mono">b5bd329</span> · 3 auditorías paralelas (código · internet · brechas) · evidencia verificada contra Godot 4.8.stable real</div>
+</header>
+
+<div class="verdict">
+  <div class="dot"></div>
+  <div>
+    <b>Veredicto: NÚCLEO SANO, PERO HAY 4 BUGS QUE MIENTEN AL AGENTE.</b>
+    <span class="mut"> El núcleo de seguridad/robustez está bien hecho y verificado (token, quit, multi-peer, retry, history, suite 182/182). Lo que rompe confianza es que cuatro respuestas reportan éxito cuando no lo hubo: el loop “escribir → verificar” deja de ser de fiar. Eso va ANTES de cualquier mejora nueva.</span>
+  </div>
+</div>
+
+<h2><span class="n">1</span>Bugs verificados con el motor (se rompen hoy)</h2>
+<div class="card">
+<table>
+  <tr><th></th><th>Bug</th><th>Dónde</th><th>Cómo se manifiesta</th></tr>
+  <tr><td><span class="tag t-bad">B1</span></td>
+      <td>Respuestas <b>&gt;64 KiB se descargan en silencio</b> y el cliente cuelga</td>
+      <td class="mono dim">argos_plugin.gd:99,1085</td>
+      <td><code>scene.get_tree</code> con ~650 nodos → timeout ×4 y el error dice <i>“editor reimportando”</i> — falso, el editor está sano. <b>Fix: 1 línea</b> (<code>outbound_buffer_size</code>)</td></tr>
+  <tr><td><span class="tag t-bad">B2</span></td>
+      <td>Round-trip get/set roto: <code>@vec2i:</code> <b>corrompe</b> y <code>Vector3</code> queda en <b>no-op</b> — reportando éxito</td>
+      <td class="mono dim">argos_codec.gd:16-48</td>
+      <td>El agente “mueve” una luz 3D y no pasa nada. La SKILL recomienda exactamente ese camino</td></tr>
+  <tr><td><span class="tag t-bad">B3</span></td>
+      <td><code>run.play_main</code> responde <code>playing:true</code> aunque no pueda arrancar</td>
+      <td class="mono dim">argos_plugin.gd:281</td>
+      <td>Proyecto nuevo sin main_scene → el QA cree que el juego corre y luego falla sin pista</td></tr>
+  <tr><td><span class="tag t-bad">B4</span></td>
+      <td><code>scene.save/reload</code> reportan éxito <b>sin hacer nada</b>; en windowed puede abrir diálogo modal y congelar el editor</td>
+      <td class="mono dim">argos_plugin.gd:237-244</td>
+      <td>0 archivos creados, 0 errores — contradice “propiedades veraces” (línea 3 del addon)</td></tr>
+</table>
+<div class="mut" style="font-size:13px;margin-top:8px">
+<b class="tx">Fragilidades:</b> F1 <code>find_node</code> acepta rutas absolutas/<code>..</code> (escape del sandbox) · F2 record muere si Godot solo está en PATH · F3 JSON malformado sin respuesta · F4 pid reciclado → <b>stop puede matar a un inocente</b> · F5 launch dice <code>started:true</code> sin ping · F6 el runtime del juego no tiene ningún hardening del editor.
+</div>
+</div>
+
+<h2><span class="n">2</span>Internet: qué tiene el ecosistema que conviene</h2>
+<div class="card">
+<table>
+  <tr><th>Proyecto</th><th>Lo que falta en ARGOS</th><th>Lectura</th></tr>
+  <tr><td><a href="https://github.com/Coding-Solo/godot-mcp">Coding-Solo/godot-mcp</a> · 7.316★</td><td>Errores/consola del juego <b>en vivo</b></td><td>el estándar del género</td></tr>
+  <tr><td><a href="https://github.com/IvanMurzak/Godot-MCP">IvanMurzak/Godot-MCP</a> · 461★</td><td>Su <a href="https://github.com/IvanMurzak/Godot-MCP/issues/160">issue #160</a> pide capturar errores de runtime</td><td>el hueco #1 está abierto incluso arriba</td></tr>
+  <tr><td><a href="https://github.com/aigengame/godot-agent">gda (aigengame)</a> · 64★</td><td><b>Inyección de input</b> (2 rutas disjuntas documentadas) + harness dev-only que se auto-quita en exports</td><td>el diseño a copiar en nuestro WS runtime</td></tr>
+  <tr><td><a href="https://github.com/jame581/GodotPrompter">GodotPrompter</a> · 1.080★</td><td><b>Skills de dominio Godot</b> para agentes</td><td>valida el enfoque “conocimiento empaquetado”</td></tr>
+  <tr><td><a href="https://github.com/Inspiaaaa/ThemeGen">ThemeGen</a> · 273★</td><td>Themes por código</td><td>valida el patrón builder para UI</td></tr>
+</table>
+<div class="mut" style="font-size:13px;margin-top:6px"><b class="tx">Descartado con razón:</b> VisualShader generado (mismatch documentado), C#/.NET (rompe “GDScript puro”), cloud/telemetría (rompe local-first), LimboAI/Beehave como dependencia dura (GDExtension atada a versión), “387 tools” genéricas (hybridindie tuvo que gating por riesgo), Blender bundeado (se referencia, no se incluye)… y <b>“City pot” no existe</b> (verificado).</div>
+</div>
+
+<h2><span class="n">3</span>Capability packs — “que no haga falta saber Godot”</h2>
+<div class="mut" style="margin-bottom:6px">Patrón = <code>argos_lighting</code>: comando + presets calibrados + builder GDScript (nunca .tres a mano) + referencia con los porqués + QA por captura. Llegan como CLI+skill, <b>sin tools MCP nuevas</b>.</div>
+<div class="prio">
+  <div class="pcard"><h3>argos_juice · Alta</h3><div class="cmd mono">add --fx hit|pickup|shake --node X</div>Tween API 4.x + hit-stop 0.04-0.12 s ya canonizado. Lo que separa “funciona” de “se siente bien”.</div>
+  <div class="pcard"><h3>argos_vfx · Alta</h3><div class="cmd mono">emit --preset impact|smoke|pickup</div>ParticleProcessMaterial (~30 props opacas) con presets; QA A/B sobre fondo night.</div>
+  <div class="pcard"><h3>argos_ui · Alta</h3><div class="cmd mono">hud --preset minimal|hearts · menu title</div>Anchors/containers/Theme/focus — la API donde más se pierde un agente.</div>
+  <div class="pcard"><h3>argos_level · Media-Alta</h3><div class="cmd mono">blockout --preset arena|platforms</div>Espaciado derivado de los números de salto (apex 0.36 s). “Quiero un nivel” en un comando.</div>
+  <div class="pcard"><h3>argos_save · Media-Alta</h3><div class="cmd mono">install --mode slots|autosave</div>user:// + ConfigFile cifrado de fábrica. <b>QA 100% automatizable</b> (escribe→lee→assert).</div>
+</div>
+<div class="mut" style="font-size:13px">Escalón 2: <code>argos_shaders</code> (hit_flash/outline/dissolve) · <code>argos_ai</code> (FSM + telegraphs 0.45/0.9 s) · <code>argos_export</code> · <code>argos_tests</code> (GUT). <b class="tx">No empaquetar:</b> multiplayer (inobservable por PNG), géneros-específicos, audio profundo, terrain. Regla transversal: cada pack se re-verifica contra el ClassDB de 4.8 — la lección del lighting (3 renames en un archivo).</div>
+
+<h2><span class="n">4</span>Plan en tandas (para tu OK)</h2>
+<div class="tanda"><div class="num">1</div><div><h3>VERACIDAD — fixes primero (~2 h)</h3><p>B1 (1 línea) → B2 → B3+B4 → F4/F5 + un test por bug. <b>Razón: los packs valen 0 si el loop miente.</b></p></div></div>
+<div class="tanda"><div class="num">2</div><div><h3>PACKS Alta — juice + vfx + ui</h3><p>Un subagente por pack + mi verificación con captura/visión en argos-demo. Cada uno con su referencia md.</p></div></div>
+<div class="tanda"><div class="num">3</div><div><h3>EVIDENCIA EN VIVO — el gap #1 del ecosistema</h3><p><code>runtime.errors</code> (push_error con archivo:línea) + <code>runtime.input</code> (2 rutas de gda, dev-only, auto-off en exports) sobre el WS runtime que ya tenemos.</p></div></div>
+<div class="tanda"><div class="num">4</div><div><h3>CIERRE DE RELEASE</h3><p>level + save → shaders/ai/export/tests → bump v1.3.0 → push + catálogo (con tu OK).</p></div></div>
+
+<footer>
+Evidencia: 3 auditorías paralelas (delegación <span class="mono">deleg_1bc1e9ac</span>) · cada hallazgo citado archivo:línea y verificado con sondas contra Godot 4.8.stable en copia scratch · URLs respondieron HTTP 200 hoy, estrellas vía API de GitHub.<br>
+Documento local: <span class="mono">~/Proyectos/argos/docs/PROPUESTA-ARGOS-CICLO2.md</span> · Repo intacto (auditorías read-only).
+</footer>
+</div>
+</body>
+</html>

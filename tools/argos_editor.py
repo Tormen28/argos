@@ -128,6 +128,22 @@ def _ping(project: str) -> bool:
     except Exception:
         return False
 
+def _looks_like_godot(pid: int) -> bool:
+    """F4 (auditoria ciclo 2): True si el pid parece un Godot. Evita que un
+    editor.pid reciclado por el SO bloquee start o haga que stop mate a un
+    proceso inocente. Sin forma de comprobarlo, no bloquea (True)."""
+    try:
+        if os.name == "nt":
+            out = subprocess.run(
+                ["tasklist", "/FI", "PID eq %d" % pid, "/FO", "CSV", "/NH"],
+                capture_output=True, text=True, timeout=10).stdout.lower()
+            return "godot" in out
+        cmdline = pathlib.Path("/proc/%d/cmdline" % pid).read_bytes()
+        return b"godot" in cmdline.lower()
+    except Exception:
+        return True
+
+
 def cmd_start(args) -> int:
     proj = args.project
     base = _base(proj)
@@ -138,9 +154,10 @@ def cmd_start(args) -> int:
             pid = int(pidf.read_text(encoding="utf-8").strip() or 0)
         except Exception:
             pid = 0
-        if _alive(pid):
+        if _alive(pid) and _looks_like_godot(pid):
             print(json.dumps({"started": False, "reason": "ya corriendo", "pid": pid}))
             return 1
+        # pid reciclado o ajeno: editor.pid es basura, seguimos arrancando.
     logf = open(base / "editor.log", "ab")
     cmd = [GODOT, "--editor", "--path", str(proj)]
     if not args.windowed:
@@ -177,7 +194,9 @@ def cmd_start(args) -> int:
             time.sleep(1.5)
         info["warning"] = "sin ping dentro de la espera"
     print(json.dumps(info))
-    return 0
+    # F5 (auditoria ciclo 2): sin ping el arranque NO cuenta como bueno
+    # (argos_mcp lo traduce a error en vez de started:true).
+    return 1 if "warning" in info else 0
 
 def cmd_stop(args) -> int:
     base = _base(args.project)
@@ -190,9 +209,11 @@ def cmd_stop(args) -> int:
     except Exception:
         pid = 0
     killed = False
-    if _alive(pid):
+    if _alive(pid) and _looks_like_godot(pid):
         _stop_pid(pid)
         killed = True
+    elif _alive(pid):
+        print("[argos_editor] pid %d no parece Godot: no se mata" % pid, file=sys.stderr)
     pidf.unlink(missing_ok=True)
     print(json.dumps({"stopped": True, "pid": pid, "killed": killed}))
     return 0
