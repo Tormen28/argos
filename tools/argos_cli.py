@@ -49,6 +49,8 @@ MAP = {
     "rt-ping": "runtime.ping",
     "rt-info": "runtime.info",
     "rt-capture": "runtime.capture",
+    "rt-errors": "runtime.errors",
+    "rt-input": "runtime.input",
     "raw": "raw",
 }
 
@@ -118,6 +120,44 @@ def make_message(cmd, rest):
         msg["out"] = r[0]
         if len(r) > 1:
             msg["wait_frames"] = int(r[1])
+    elif cmd == "rt-errors":
+        # rt-errors [clear] [since_ms=N] [clear=true|false]
+        for arg in r:
+            if "=" in arg:
+                k, _, v = arg.partition("=")
+                if k.strip() == "since_ms":
+                    msg["since_ms"] = int(v)
+                elif k.strip() == "clear":
+                    msg["clear"] = v.strip().lower() in ("true", "1", "yes")
+            elif arg.strip().lower() == "clear":
+                msg["clear"] = True
+    elif cmd == "rt-input":
+        # rt-input [ui_accept] [action=X] [mode=tap|down|up|mouse]
+        #        [event_as_action=true] [strength=0.5] [frames=3] [pos=x,y] [button=1]
+        # 'ui_accept' a secas cuenta como action.
+        for arg in r:
+            if "=" in arg:
+                k, _, v = arg.partition("=")
+                k = k.strip()
+                v = v.strip()
+                if k == "pos":
+                    parts = v.split(",")
+                    if len(parts) != 2:
+                        raise ValueError("pos debe ser x,y")
+                    msg["pos"] = [float(parts[0]), float(parts[1])]
+                elif k == "event_as_action":
+                    msg[k] = v.lower() in ("true", "1", "yes")
+                elif k == "strength":
+                    msg[k] = float(v)
+                elif k in ("frames", "button", "since_ms"):
+                    msg[k] = int(v)
+                elif k == "action":
+                    # wire: action_name (la 'action' del sobre es el RPC)
+                    msg["action_name"] = v
+                else:
+                    msg[k] = v
+            else:
+                msg["action_name"] = arg
     return msg
 
 

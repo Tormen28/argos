@@ -1122,6 +1122,48 @@ def _call_tool_impl(name: str, a: dict, project: str):
             return _call_rt(project, "runtime.info")
         if name == "argos_runtime_capture":
             return _capture_tool(project, "runtime.capture", a)
+        if name == "argos_runtime_errors":
+            extra = {}
+            if bool(a.get("clear", False)):
+                extra["clear"] = True
+            if a.get("since_ms") is not None:
+                try:
+                    extra["since_ms"] = int(a["since_ms"])
+                except (TypeError, ValueError):
+                    return _gate_error(("bad_since_ms", "since_ms must be an integer (Time.get_ticks_msec)"))
+            return _call_rt(project, "runtime.errors", **extra)
+        if name == "argos_runtime_input":
+            extra = {"mode": str(a.get("mode", "tap"))}
+            if a.get("action"):
+                # wire: 'action_name' (la clave 'action' del sobre ES el RPC;
+                # colision real vista en vivo). La tool sigue exponiendo 'action'.
+                extra["action_name"] = str(a["action"])
+            if a.get("event_as_action") is not None:
+                extra["event_as_action"] = bool(a["event_as_action"])
+            if a.get("strength") is not None:
+                try:
+                    extra["strength"] = float(a["strength"])
+                except (TypeError, ValueError):
+                    return _gate_error(("bad_strength", "strength must be a number 0..1"))
+            if a.get("frames") is not None:
+                try:
+                    extra["frames"] = int(a["frames"])
+                except (TypeError, ValueError):
+                    return _gate_error(("bad_frames", "frames must be an integer"))
+            pos = a.get("pos")
+            if pos is not None:
+                if not isinstance(pos, (list, tuple)) or len(pos) != 2:
+                    return _gate_error(("bad_pos", "pos must be [x, y] (mouse mode)"))
+                try:
+                    extra["pos"] = [float(pos[0]), float(pos[1])]
+                except (TypeError, ValueError):
+                    return _gate_error(("bad_pos", "pos must be two numbers"))
+            if a.get("button") is not None:
+                try:
+                    extra["button"] = int(a["button"])
+                except (TypeError, ValueError):
+                    return _gate_error(("bad_button", "button must be an integer (1=left)"))
+            return _call_rt(project, "runtime.input", **extra)
         if name == "argos_run_play":
             if a.get("scene_path"):
                 return _call(project, "run.play_scene", path=a["scene_path"])
@@ -1217,6 +1259,8 @@ TOOLS = _apply_readonly([
     {"name": "argos_capture_editor_2d", "description": "Capture the 2D editor viewport to a PNG. The editor needs a window. Pass out as res://....png or .argos/captures/....png, or pass session to write under .argos/captures/<session>/. If out is omitted, the next free frame_NNN.png is used. No absolute paths, no '..', no overwrite. / Captura el viewport 2D del editor a PNG.", "inputSchema": {"type": "object", "properties": {"project": _pj(), "out": {"type": "string", "description": "res://....png or .argos/captures/....png, or a file name when session is set"}, "session": {"type": "string", "description": "optional folder under .argos/captures/; [A-Za-z0-9_-]{1,64}"}}}},
     {"name": "argos_runtime_info", "description": "Info from the RUNNING game (fps, scene, frames). The game must be running in debug. / Info del juego en ejecucion.", "inputSchema": {"type": "object", "properties": {"project": _pj()}}},
     {"name": "argos_runtime_capture", "description": "PNG of the RUNNING game (real gameplay; needs a window). Pass out as res://....png or .argos/captures/....png, or pass session to write under .argos/captures/<session>/. If out is omitted, the next free frame_NNN.png is used. No absolute paths, no '..', no overwrite. / Captura PNG del juego solo en esas rutas.", "inputSchema": {"type": "object", "properties": {"project": _pj(), "out": {"type": "string", "description": "res://....png or .argos/captures/....png, or a file name when session is set"}, "session": {"type": "string", "description": "optional folder under .argos/captures/; [A-Za-z0-9_-]{1,64}"}, "wait_frames": {"type": "integer"}}}},
+    {"name": "argos_runtime_errors", "description": "Console stream (errors, warnings, prints) from the RUNNING game via the ARGOS runtime Logger hook: ring buffer of 200 entries {kind, text, file, line, ms}. Optional clear drains the buffer after returning the snapshot; since_ms (game ticks, Time.get_ticks_msec) returns only newer entries. / Consola del juego en ejecucion (buffer anillo de 200).", "inputSchema": {"type": "object", "properties": {"project": _pj(), "clear": {"type": "boolean", "description": "drain: return the current snapshot and then empty the ring"}, "since_ms": {"type": "integer", "description": "only entries with ms >= since_ms (game clock, from a previous response)"}}}},
+    {"name": "argos_runtime_input", "description": "DEV-ONLY input injection into the RUNNING game: press/release/tap an InputMap action (mode down, up, tap) or a mouse click at pos (mode mouse). event_as_action=false polls Input.action_press (no InputEvents reach _input); true sends an InputEventAction through the event pipeline. The runtime server only runs in debug builds behind the shared token. / Inyeccion de input DEV-ONLY en el juego en ejecucion.", "inputSchema": {"type": "object", "properties": {"project": _pj(), "mode": {"type": "string", "enum": ["down", "up", "tap", "mouse"], "description": "default tap"}, "action": {"type": "string", "description": "InputMap action name (required unless mode=mouse)"}, "event_as_action": {"type": "boolean", "description": "default false (polled); true injects InputEventAction events"}, "strength": {"type": "number", "description": "0..1, default 1"}, "frames": {"type": "integer", "description": "frames to wait between down and up in tap (default 3, clamp 1..60)"}, "pos": {"type": "array", "items": {"type": "number"}, "description": "[x, y] for mode=mouse"}, "button": {"type": "integer", "description": "mouse button index for mode=mouse (1=left, default)"}}}},
     {"name": "argos_fs_scan", "description": "Rescan the project filesystem after files were written from outside the editor. / Reescanea el sistema de archivos del proyecto.", "inputSchema": {"type": "object", "properties": {"project": _pj()}}},
     {"name": "argos_check", "description": "Validate GDScript (.gd) with Godot --check-only and return structured errors (file:line + message). Use paths:[...] or all:true (skips addons/ and .godot/). The project must be allowlisted. / Valida scripts y devuelve errores estructurados.", "inputSchema": {"type": "object", "properties": {"project": _pj(), "paths": {"type": "array", "items": {"type": "string"}, "description": "res:// paths of .gd scripts to validate"}, "all": {"type": "boolean", "description": "validate every project .gd (skips addons/ and .godot/)"}}}},
     {"name": "argos_history", "description": "ARGOS operation history (.argos/history.json): action, params, status, error, duration. Filters: limit (<=200), since (ISO8601), tool, status. / Historial de operaciones ARGOS.", "inputSchema": {"type": "object", "properties": {"project": _pj(), "limit": {"type": "integer", "description": "max entries (default 50, cap 200)"}, "since": {"type": "string", "description": "ISO8601; only later entries"}, "tool": {"type": "string"}, "status": {"type": "string", "enum": ["ok", "error"]}}}},

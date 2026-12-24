@@ -30,7 +30,7 @@ from argos_selftest import load_state, save_state  # noqa: E402 (reuso del estad
 
 PY = sys.executable
 STATE_FILENAME = "selftest_mcp_state.json"
-EXPECTED_TOOLS = 33  # 27 at 1.1.0 + batch, 4 anim tools, editor capture (1.2.0)
+EXPECTED_TOOLS = 35  # 27 at 1.1.0 + batch, 4 anim tools, editor capture (1.2.0) + runtime errors, runtime input (tanda 3)
 
 
 def recv(proc):

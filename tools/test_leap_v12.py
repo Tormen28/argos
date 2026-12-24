@@ -67,9 +67,9 @@ class LeapSurfaceTest(unittest.TestCase):
     def test_new_tools_are_listed_and_hints_match_purity(self):
         names = {t["name"] for t in m.TOOLS}
         self.assertTrue(self.NEW_READS | self.NEW_WRITERS <= names)
-        self.assertEqual(len(m.TOOLS), 33)
+        self.assertEqual(len(m.TOOLS), 35)
         selftest = (HERE / "argos_mcp_selftest.py").read_text(encoding="utf-8")
-        self.assertIn("EXPECTED_TOOLS = 33", selftest)
+        self.assertIn("EXPECTED_TOOLS = 35", selftest)
         by_name = {t["name"]: t for t in m.TOOLS}
         for name in self.NEW_READS:
             self.assertIn(name, m._READ_ONLY_TOOLS)
