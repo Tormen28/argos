@@ -468,7 +468,10 @@ func _node_instantiate(pid: int, rid: Variant, msg: Dictionary) -> void:
 		_send(pid, _err(rid, "no_parent", str(msg.get("parent", ""))))
 		return
 	var scene_path := str(msg.get("scene", ""))
-	var packed := load(scene_path)
+	# CACHE_MODE_REPLACE: leer SIEMPRE la version del disco (el loop ARGOS
+	# reescribe archivos externamente; el cache de recursos devolvia la
+	# version anterior y capture/instantiate repetian renders viejos).
+	var packed := ResourceLoader.load(scene_path, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE)
 	if packed == null or not (packed is PackedScene):
 		_send(pid, _err(rid, "load_failed", scene_path))
 		return
@@ -944,7 +947,10 @@ func _capture_scene(pid: int, rid: Variant, msg: Dictionary) -> void:
 	if scene_path.is_empty():
 		_send(pid, _err(rid, "no_scene", "sin 'path' y sin escena editada"))
 		return
-	var packed := load(scene_path)
+	# CACHE_MODE_REPLACE: leer SIEMPRE la version del disco (el loop ARGOS
+	# reescribe archivos externamente; el cache de recursos devolvia la
+	# version anterior y capture/instantiate repetian renders viejos).
+	var packed := ResourceLoader.load(scene_path, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE)
 	if packed == null or not (packed is PackedScene):
 		_send(pid, _err(rid, "load_failed", scene_path))
 		return
