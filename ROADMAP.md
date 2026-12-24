@@ -41,18 +41,22 @@ Leyenda: ✅ hecho y verificado · 🔧 en curso · ⏳ pendiente · ❌ fuera d
 | `skills/argos/references/gameqa.md`: etiquetas de evidencia (Observed/Traced), tiers Blocker→Polish, 15 preguntas de playtest respondibles con captura, números de jump feel (0.36 s apex, coyote 0.1 s, buffer 0.13 s), telegraphs (0.45 s/0.9 s), hit-stop, bloom ~0.88, scoping de demo (1 verbo + 1 consecuencia), brief de director de 8 campos | adaptado con permiso (MIT © Nemanja Dragun, commit 7a85bc1) |
 | Decisión: las skills gamedev-craft-* NO se instalan en paralelo (un solo canon de QA: ARGOS) | riesgo de divergencia documentado |
 
-## Fase 4 — Demo "juego de verdad" 🔧
+## Fase 4 — Demo "juego de verdad" ✅
 
-- [x] Proyecto demo (`~/Proyectos/argos-demo`) con addon instalado y lookdev APROBADO.
-- [ ] Escena jugable: jugador (movimiento + salto con los números de feel), coleccionables con cue legible, HUD mínimo, luz preset day.
-- [ ] QA visual (capturas) + `argos_run_play` + `argos_runtime_capture` + vídeo corto con `argos_record.py`.
-- [ ] Informe con formato gameqa (veredicto → hallazgos con pass condition → 1 tarea siguiente).
+| Mejora | Evidencia |
+|---|---|
+| Scripts del jugador con feel calibrado (apex 0.36 s, coyote 0.1 s, buffer 0.13 s, cámara exponencial), orbes con color de objetivo reservado, HUD con contorno | `argos_check` 3/3 sin errores |
+| Escena `game.tscn` por builder GDScript (nunca a mano) | 9.4 KB, pack+save code 0 |
+| QA visual iterado (regla: 1 shot → 1 fix) | ronda 1 CAMBIAR (HUD invisible, orbes pálidos, encuadre) → ronda 2 **APROBADO** (`game_v2.png`) |
+| Juego corriendo de verdad | `argos_run_play` → `playing: true` → `argos_runtime_capture` → **APROBADO** (`rt_v1.png`: HUD live, 5 orbes, encuadre completo) |
 
-## Fase 5 — Registro en Hermes ⏳
+## Fase 5 — Registro en Hermes ✅ (parcial: queda el catálogo)
 
-- [ ] Instalar el plugin (`hermes plugins install ~/Proyectos/argos`), habilitar y confiar.
-- [ ] MCP `argos` registrado (stdio `tools/argos_mcp.py`) con `ARGOS_PROJECT`/`ARGOS_ALLOWED_PROJECTS` apuntando a proyectos propios.
-- [ ] Skill `argos` visible al router de games (`bsk-studio:godot-argos` actualizado a rutas Linux).
+| Mejora | Evidencia |
+|---|---|
+| MCP `argos` registrado y **conectado**: 33 tools `mcp__argos__*` | `manage_connections install` → state `connected`, allowlist `~/Proyectos/argos-demo` |
+| Skill `argos` visible en el directorio personal (con `references/gameqa.md`) | `~/.hermes/skills/argos/` |
+| Instalación por catálogo/Git (`hermes plugins install`) | ⏳ requiere push del repo (GitHub privado; con OK de Gustavo) |
 
 ## Fase 6 — Release v1.3.0 ⏳
 
