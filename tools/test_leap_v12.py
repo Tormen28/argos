@@ -50,17 +50,17 @@ class LeapSurfaceTest(unittest.TestCase):
         "argos_capture_editor_2d",
     })
 
-    def test_version_is_1_2_0_everywhere(self):
+    def test_version_is_1_3_0_everywhere(self):
         plugin = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(plugin["version"], "1.2.0")
+        self.assertEqual(plugin["version"], "1.3.0")
         trust = plugin["extensions"]["com.nousresearch.hermes"]["servers"]["argos"]["trust"]
         self.assertEqual(trust, "untrusted")
         cfg = (ROOT / "argos" / "addons" / "argos" / "plugin.cfg").read_text(encoding="utf-8")
-        self.assertIn('version="1.2.0"', cfg)
+        self.assertIn('version="1.3.0"', cfg)
         mcp = (HERE / "argos_mcp.py").read_text(encoding="utf-8")
-        self.assertIn('"version": "1.2.0"', mcp)
+        self.assertIn('"version": "1.3.0"', mcp)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("1.2.0", readme)
+        self.assertIn("1.3.0", readme)
         self.assertIn("argos_action_batch", readme)
         self.assertIn("argos_capture_editor_2d", readme)
 
