@@ -1,5 +1,5 @@
 extends Node
-## ARGOS Runtime v1.2.0 — servidor WebSocket DENTRO del juego para captura QA en vivo.
+## ARGOS Runtime v1.3.0 — servidor WebSocket DENTRO del juego para captura QA en vivo.
 ## Activo solo en debug builds o con el flag --argos (los exports release lo ignoran).
 ## Localhost + token compartido (.argos/token). Escribe .argos/runtime_port al arrancar.
 ##

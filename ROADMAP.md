@@ -58,11 +58,19 @@ Leyenda: ✅ hecho y verificado · 🔧 en curso · ⏳ pendiente · ❌ fuera d
 | Skill `argos` visible en el directorio personal (con `references/gameqa.md`) | `~/.hermes/skills/argos/` |
 | Instalación por catálogo/Git (`hermes plugins install`) | ⏳ requiere push del repo (GitHub privado; con OK de Gustavo) |
 
-## Fase 6 — Release v1.3.0 ⏳
+## Ciclo 2 (auditoría profunda + packs, 24-dic noche) ✅
 
-- [ ] Bump `plugin.cfg`/`plugin.json` a 1.3.0 + changelog (README: sección Linux/Godot 4.8).
-- [ ] Push a GitHub (con OK de Gustavo) + tag.
-- [ ] Cobertura faltante aceptada por ahora: `argos_runtime.gd` (0 tests), captures e2e en CI, `--all` de argos_check incluye `addons/`.
+- **Auditoría de 3 vías** (código/web/brechas): 4 bugs de veracidad (B1 respuestas >64 KiB descartadas, B2 round-trip vectores, B3/B4 play y save que mentían) + 6 fragilidades — TODOS arreglados con sonda 4.8 y tests (`0bfc128`).
+- **Tanda 3 en vivo**: `runtime.errors` (Logger + ring 200, file:line) y `runtime.input` (polled/eventos/mouse, wire `action_name`) — **25/25 live OK** contra el juego corriendo, probe end-to-end incluido (`e9b4f33`).
+- **9 packs** (juice, vfx, ui, level, save, shaders, ai, export, tests): CLI + tests + referencia cada uno, validados en scratch; firma visual windowed: vfx **APROBADO**, ui **APROBADO**, shaders compilan en GPU real (dissolve/hit_flash/rim visibles; nota: outline poco legible sobre fondo oscuro en el demo) (`bf19874`, `e9b4f33`).
+- **Biblioteca BSK**: 39 skills dentro del plugin (656 archivos, licencias incluidas, importador reproducible) (`0bfc128`).
+
+## Fase 6 — Release v1.3.0 ✅ (push pendiente de OK)
+
+- [x] Bump a 1.3.0 en `plugin.cfg`, `plugin.json`, `argos_plugin.gd`, `argos_runtime.gd`, `serverInfo` del MCP + changelog en README (35 tools, Godot 4.8).
+- [x] Suite **399/399 OK**; selftest CLI 14/14; runtime ahora CON tests (antes estaba en la deuda).
+- [ ] Push a GitHub + tag **v1.3.0** — espera el OK de Gustavo.
+- [ ] Cobertura aceptada pendiente: captures e2e en CI, `--all` de argos_check incluye `addons/`.
 
 ## Fuera de alcance (decidido) ❌
 

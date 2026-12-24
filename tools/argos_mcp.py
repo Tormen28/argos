@@ -1301,7 +1301,7 @@ def main():
                 send_obj({"jsonrpc": "2.0", "id": mid, "result": {
                     "protocolVersion": pv,
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "argos", "version": "1.2.0"},
+                    "serverInfo": {"name": "argos", "version": "1.3.0"},
                 }})
             elif method in ("notifications/initialized", "initialized"):
                 pass

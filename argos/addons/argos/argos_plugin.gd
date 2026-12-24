@@ -1,6 +1,6 @@
 @tool
 extends EditorPlugin
-## ARGOS — Portal Godot (v1.2.0): edición de escenas desde fuera del editor, con undo/redo, cierre seguro y propiedades veraces.
+## ARGOS — Portal Godot (v1.3.0): edición de escenas desde fuera del editor, con undo/redo, cierre seguro y propiedades veraces.
 ## Servidor WebSocket local (127.0.0.1) para control del editor desde Hermes.
 ## Protocolo: JSON {id, token, action, ...payload} -> {ok, id, result|error, detail}
 ## BLOQUE A-2: heartbeat en .argos/heartbeat cada <=30 s (distinguir «reimportando» de «editor muerto»).

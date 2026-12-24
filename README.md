@@ -4,7 +4,15 @@
 
 ![ARGOS](img/argos.jpg)
 
-ARGOS lets a Hermes agent work inside a **live Godot 4 editor**: read the scene tree, create / move / delete nodes, change properties with the editor's **real undo**, batch those edits into one undo group, play animations, open and save scenes, play and stop the game, validate GDScript and take screenshots. The Godot addon *is* the server (a local WebSocket on `127.0.0.1`), and `tools/argos_mcp.py` exposes it to Hermes as an MCP server with **33 tools**.
+ARGOS lets a Hermes agent work inside a **live Godot 4 editor**: read the scene tree, create / move / delete nodes, change properties with the editor's **real undo**, batch those edits into one undo group, play animations, open and save scenes, play and stop the game, validate GDScript and take screenshots. The Godot addon *is* the server (a local WebSocket on `127.0.0.1`), and `tools/argos_mcp.py` exposes it to Hermes as an MCP server with **35 tools**.
+
+## What's new in 1.3.0
+
+- **Linux + Godot 4.8-stable verified** (selftest CLI 14/14, MCP selftest PASS, suite 399 tests OK).
+- **Truth fixes** from a deep audit: responses >64 KiB no longer drop silently; `@vec2i/@vec3/@vec3i` round-trips work; `play`/`scene.save`/`scene.reload` report honest errors instead of fake success; `stop` never kills a recycled pid; a refused `launch` is an error, not `started:true`.
+- **Capability packs** (the plugin ships Godot knowledge so the agent doesn't have to learn each API): `argos_lighting` (calibrated presets + lookdev), `argos_juice`, `argos_vfx`, `argos_ui`, `argos_level`, `argos_save`, `argos_shaders`, `argos_ai`, `argos_export`, `argos_tests` — every pack = CLI tool + tests + reference doc, built by validated GDScript builders (never hand-written `.tres`).
+- **Live evidence tools**: `argos_runtime_errors` (Logger-based error/console stream with file:line from the running game) and `argos_runtime_input` (DEV-ONLY input injection, polled or event route).
+- **Bundled BSK library**: 39 Godot skills from BSK Studio as a snapshot under `skills/argos/references/bsk-godot/` with their licenses, plus `gameqa.md` review standards adapted from gamedev-craft (MIT).
 
 ## What's new in 1.2.0
 
@@ -20,7 +28,7 @@ Security invariants from 1.1.0 are unchanged: `trust` stays `untrusted`, `readOn
 
 ## Requirements
 
-- **Godot 4.x** (tested on 4.7.2)
+- **Godot 4.x** (tested on 4.8.stable, Linux)
 - **Python 3.11+** with `websockets` (`pip install -r requirements.txt`)
 - Hermes **0.21.5** or newer
 
